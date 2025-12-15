@@ -1,0 +1,3 @@
+joumpi;joumpi@vps;joumpi charlene;695266577;charlenejoumpi@gmail.com;/bin/bash
+jtf;jtf237;junior fabien;694566789;fabienjunior@gmail.com;/usr/bin/zsh
+audray;audray@233;audray magne;655324567;audraymagne@gmail.com;/bin/bash

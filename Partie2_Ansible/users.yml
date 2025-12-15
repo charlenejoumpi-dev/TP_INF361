@@ -1,0 +1,23 @@
+group_name: students-inf-361
+
+users:
+  - username: joumpi
+    password: joumpi@vps
+    full_name: "Charlene Joumpi"
+    phone: 695266577
+    email: charlenejoumpi@gmail.com
+    shell: /bin/bash
+
+  - username: jtf
+    password: jtf237
+    full_name: "Junior Fabien"
+    phone: 694566789
+    email: fabienjunior@gmail.com
+    shell: /usr/bin/zsh
+
+  - username: audray
+    password: audray@233
+    full_name: "Audray Magne"
+    phone: 655324567
+    email: audraymagne@gmail.com
+    shell: /bin/bash

@@ -1,0 +1,114 @@
+---
+- name: Création des utilisateurs INF-361
+  hosts: all
+  become: yes
+  vars_files:
+    - users.yml   # fichier contenant la liste des utilisateurs
+
+  tasks:
+
+    ################################################
+    # 1. Créer le groupe principal
+    ################################################
+    - name: Créer le groupe principal si absent
+      group:
+        name: "{{ group_name }}"
+        state: present
+
+    ################################################
+    # 2. Créer le groupe wheel pour la restriction su
+    ################################################
+    - name: Créer le groupe wheel si absent
+      group:
+        name: wheel
+        state: present
+
+    ################################################
+    # 3. Restreindre l'accès à su
+    ################################################
+    - name: Bloquer l'accès à su pour les non-root
+      file:
+        path: /bin/su
+        owner: root
+        group: wheel
+        mode: '4750'
+
+    ################################################
+    # 4. Ajouter le message WELCOME
+    ################################################
+    - name: Créer le fichier WELCOME.txt dans /etc/skel
+      copy:
+        dest: /etc/skel/WELCOME.txt
+        content: |
+          ********************************************
+          Bienvenue sur la machine INF-361 !
+          Veuillez respecter les consignes du cours.
+          ********************************************
+        owner: root
+        group: root
+        mode: '0644'
+
+    ################################################
+    # 5. Créer les utilisateurs
+    ################################################
+    - name: Créer les utilisateurs
+      user:
+        name: "{{ item.username }}"
+        password: "{{ item.password | password_hash('sha512') }}"
+        comment: "{{ item.full_name }},{{ item.phone }},{{ item.email }}"
+        shell: "{{ item.shell | default('/bin/bash') }}"
+        group: "{{ group_name }}"
+        create_home: yes
+      loop: "{{ users }}"
+
+    ################################################
+    # 6. Forcer changement du mot de passe au premier login
+    ################################################
+    - name: Forcer le changement du mot de passe
+      command: chage -d 0 "{{ item.username }}"
+      loop: "{{ users }}"
+
+    ################################################
+    # 7. Installer le shell si nécessaire
+    ################################################
+    - name: Installer le shell si manquant (Debian)
+      apt:
+        name: "{{ item.shell | basename }}"
+        state: present
+      loop: "{{ users }}"
+      when: ansible_facts['os_family'] == 'Debian'
+      ignore_errors: yes
+
+    - name: Installer le shell si manquant (RedHat)
+      yum:
+        name: "{{ item.shell | basename }}"
+        state: present
+      loop: "{{ users }}"
+      when: ansible_facts['os_family'] == 'RedHat'
+      ignore_errors: yes
+
+    ################################################
+    # 8. Envoyer un email personnalisé à chaque utilisateur
+    ################################################
+    - name: Envoyer email avec les informations de connexion
+      mail:
+        host: localhost
+        port: 25
+        to: "{{ item.email }}"
+        subject: "Bienvenue sur le serveur INF-361"
+        body: |
+          Bonjour {{ item.full_name }},
+
+          Voici vos informations pour accéder au serveur :
+
+          - Adresse IP du serveur : {{ ansible_host }}
+          - Port SSH : 22
+          - Nom d'utilisateur : {{ item.username }}
+          - Mot de passe initial : {{ item.password }}
+          - Commande SSH : ssh {{ item.username }}@{{ ansible_host }} -p 22
+          - Commande pour transmettre votre clé publique SSH :
+            ssh-copy-id -i ~/.ssh/id_rsa.pub {{ item.username }}@{{ ansible_host }}
+
+          Cordialement,
+          L'équipe INF-361
+      loop: "{{ users }}"
